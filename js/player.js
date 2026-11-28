@@ -532,8 +532,9 @@ export class PlayerController {
       const inCar = !!(this.car && this.car.alive);
       if (!this.wasGrounded && this.grounded) {
         const impactSpeed = Math.max(this.maxFallSpeed, -this.prevVelY);
-        const safeSpeed = inCar ? 18.4 : onBoard ? 13.1 : 8.1;
-        if (!this.inWater && impactSpeed > safeSpeed) {
+        const safeSpeed = inCar ? 13.0 : onBoard ? 9.3 : 5.7;
+        const flatJump = !inCar && !onBoard && this.lastGroundY !== undefined && by >= this.lastGroundY - 0.35 && impactSpeed <= 6.8;
+        if (!this.inWater && !flatJump && impactSpeed > safeSpeed) {
           const fallDmg = Math.max(1, Math.round((impactSpeed - safeSpeed) * 6.5));
           this.landDip = Math.min(0.28, impactSpeed * 0.018);
           audio.playFallDamage();
@@ -545,6 +546,7 @@ export class PlayerController {
         this.maxFallSpeed = 0;
       } else if (this.grounded) {
         this.maxFallSpeed = 0;
+        this.lastGroundY = by;
       }
       this.wasGrounded = this.grounded;
       this.prevVelY = this.body.velocity.y;
