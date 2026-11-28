@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Garry's Mod — gm_construct</title>
+  <link rel="stylesheet" href="css/gmod.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js",
+        "cannon-es": "./vendor/cannon-es.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Subtle Damage Vignette -->
+  <div id="damage-flash"></div>
+  <div id="heartbeat-overlay"></div>
+
+  <!-- 5-Second Spawn Force Field Vignette -->
+  <div id="forcefield-overlay"></div>
+
+  <!-- 60+ FPS Stabilization Loading Screen -->
+  <div id="fps-loader">
+    <div class="fps-loader-card">
+      <div class="fps-loader-title">Garry's Mod — Loading &amp; Optimizing</div>
+      <div class="fps-loader-sub" id="fps-loader-status">Compiling shaders &amp; checking frame rate...</div>
+      <div class="fps-bar-track">
+        <div class="fps-bar-fill" id="fps-bar-fill"></div>
+      </div>
+      <div class="fps-loader-meta">
+        <span id="fps-loader-fps">FPS: --</span>
+        <span id="fps-loader-pct">0%</span>
+      </div>
+      <button id="fps-loader-skip" class="hidden">Continue Anyway</button>
+    </div>
+  </div>
+
+  <!-- First-Person Death Overlay (10s collapse on ground) -->
+  <div id="death-screen" class="hidden">
+    <div class="death-banner">
+      <div class="death-title" id="death-reason">YOU DIED</div>
+      <div class="death-timer" id="death-timer">Respawning in 10s...</div>
+    </div>
+  </div>
+
+  <!-- Top-Right Classic Watermark / Info -->
+  <div id="gmod-watermark">
+    <div class="wm-title">Garry's Mod</div>
+    <div class="wm-sub" id="wm-stats">gm_construct · 60 FPS · 0 Props</div>
+  </div>
+
+  <!-- Top-Right Notifications (GMod style) -->
+  <div id="notifications"></div>
+
+  <!-- Top-Center Weapon Bucket Switcher -->
+  <div id="weapon-switcher" class="hidden"></div>
+
+  <!-- Center Crosshair -->
+  <div id="crosshair">
+    <div class="ch-dot"></div>
+    <div class="ch-line ch-top"></div>
+    <div class="ch-line ch-bottom"></div>
+    <div class="ch-line ch-left"></div>
+    <div class="ch-line ch-right"></div>
+  </div>
+
+  <!-- Target Prop / Entity Info -->
+  <div id="target-info" class="hidden"></div>
+
+  <!-- Physgun / Toolgun Active Mode Hint -->
+  <div id="tool-hud" class="hidden">
+    <div class="tool-hud-title" id="tool-hud-title">TOOL: REMOVER</div>
+    <div class="tool-hud-desc" id="tool-hud-desc">Left-click to remove a prop</div>
+  </div>
+
+  <!-- Noclip & Force Field Badges -->
+  <div id="noclip-badge" class="hidden">NOCLIP</div>
+  <div id="forcefield-badge" class="hidden">FORCE FIELD 5.0s</div>
+  <div id="elevator-hint" class="hidden">Press E — Elevator (Stage 1–25)</div>
+
+  <!-- 25-Stage Tower Elevator Panel -->
+  <div id="elevator-modal" class="hidden">
+    <div class="elev-card">
+      <div class="elev-header">
+        <div class="elev-title">TOWER EXPRESS ELEVATOR</div>
+        <div class="elev-floor-readout" id="elev-current-stage">LOBBY (G)</div>
+      </div>
+      <div class="elev-grid" id="elev-stage-grid"></div>
+      <button id="elev-close-btn">Close (Esc)</button>
+    </div>
+  </div>
+
+  <!-- Bottom-Left Health & Suit (Classic HL2/GMod Amber) -->
+  <div id="hud-vitals">
+    <div class="hud-box" id="hud-health-box">
+      <span class="hud-label">HEALTH</span>
+      <span class="hud-value" id="hud-health">100</span>
+    </div>
+    <div class="hud-box" id="hud-suit-box">
+      <span class="hud-label">SUIT</span>
+      <span class="hud-value" id="hud-suit">100</span>
+    </div>
+  </div>
+
+  <!-- Bottom-Right Weapon / Ammo -->
+  <div id="hud-ammo-area">
+    <div class="hud-box" id="hud-ammo-box">
+      <span class="hud-label" id="hud-weapon-name">PHYSICS GUN</span>
+      <span class="hud-value" id="hud-ammo">∞</span>
+    </div>
+  </div>
+
+  <!-- Controls Strip (Bottom Center, subtle) -->
+  <div id="controls-strip">
+    <span><b>Q</b> Spawn Menu</span>
+    <span><b>1-6</b> Weapons</span>
+    <span><b>V</b> Noclip</span>
+    <span><b>Z</b> Undo</span>
+    <span><b>E</b> Rotate (Physgun)</span>
+    <span><b>RMB</b> Freeze / Alt</span>
+  </div>
+
+  <!-- Q Spawn Menu (Classic GMod Derma Look) -->
+  <div id="spawn-menu" class="hidden">
+    <div class="sm-window">
+      <!-- Top Header Tabs -->
+      <div class="sm-topbar">
+        <div class="sm-tabs">
+          <button class="sm-tab active" data-tab="props">Spawnlists</button>
+          <button class="sm-tab" data-tab="entities">Entities</button>
+          <button class="sm-tab" data-tab="nextbots">Nextbots (48)</button>
+          <button class="sm-tab" data-tab="npcs">NPCs &amp; Ragdolls</button>
+          <button class="sm-tab" data-tab="weapons">Weapons (50)</button>
+          <button class="sm-tab" data-tab="maps">Maps (9)</button>
+          <button class="sm-tab" data-tab="mods">Mods</button>
+          <button class="sm-tab" data-tab="utilities">Utilities</button>
+        </div>
+        <div class="sm-topbar-actions">
+          <button id="btn-undo" class="sm-btn-small" title="Undo last action (Z)">Undo (Z)</button>
+          <button id="btn-cleanup" class="sm-btn-small sm-btn-danger" title="Remove all spawned props">Clean Up Map</button>
+          <button id="btn-close-menu" class="sm-btn-close" title="Close (Q)">✕</button>
+        </div>
+      </div>
+
+      <!-- Main Body: Left Tree + Center Grid + Right Tool Panel -->
+      <div class="sm-body">
+        <!-- Left Category Tree -->
+        <div class="sm-sidebar">
+          <div class="sm-search-wrap">
+            <input type="text" id="sm-search" placeholder="Search props..." autocomplete="off" />
+          </div>
+          <div id="sm-categories" class="sm-cat-list"></div>
+        </div>
+
+        <!-- Center Content Grid -->
+        <div class="sm-center">
+          <div id="sm-grid-header" class="sm-section-header">Construction Props</div>
+          <div id="sm-grid" class="sm-grid"></div>
+          <div id="sm-utilities-pane" class="sm-utilities hidden"></div>
+        </div>
+
+        <!-- Right Tool Gun Panel (Classic GMod right sidebar) -->
+        <div class="sm-tools">
+          <div class="sm-tools-header">Tools (31)</div>
+          <div id="sm-tool-list" class="sm-tool-list"></div>
+          <div id="sm-tool-options" class="sm-tool-options"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start / Pause Overlay -->
+  <div id="overlay">
+    <div class="gmod-splash">
+      <div class="splash-badge">
+        <div class="g-logo">g</div>
+        <div class="g-title-wrap">
+          <h1>Garry's Mod</h1>
+          <div class="g-map">MAP: <span id="splash-map-name">gm_construct</span></div>
+        </div>
+      </div>
+      <p class="splash-desc">
+        Physics Sandbox powered by Three.js &amp; Cannon-es. Build contraptions, spawn 51 Nextbots, equip 50 guns &amp; 15 tools, and explore 6 huge 920×920 maps.
+      </p>
+      <div class="splash-map-picker">
+        <label for="splash-map-select">Select Map:</label>
+        <select id="splash-map-select"></select>
+      </div>
+      <div class="splash-keys">
+        <div><kbd>W A S D</kbd> Move &nbsp; <kbd>Shift</kbd> Sprint &nbsp; <kbd>Ctrl</kbd> Crouch &nbsp; <kbd>Space</kbd> Jump</div>
+        <div><kbd>Q</kbd> Spawn Menu &amp; Tools &nbsp; <kbd>V</kbd> Noclip &nbsp; <kbd>Z</kbd> Undo &nbsp; <kbd>1–6</kbd> Weapons</div>
+        <div><b>Physgun:</b> <kbd>LMB</kbd> Grab &nbsp; <kbd>Scroll</kbd> Push/Pull &nbsp; <kbd>E + Mouse</kbd> Rotate &nbsp; <kbd>RMB</kbd> Freeze</div>
+      </div>
+      <button id="btn-play" class="splash-play-btn">RESUME / ENTER GAME</button>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js?v=7"></script>
+</body>
+</html>

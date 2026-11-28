@@ -1,0 +1,14 @@
+{
+  "name": "garrys-mod",
+  "version": "1.0.0",
+  "description": "Garry's Mod (gm_construct) 3D Sandbox in Three.js & Cannon-es",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cannon-es": "^0.20.0",
+    "three": "^0.187.0"
+  }
+}
